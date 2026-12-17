@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.vite/
+.remotion/
+.DS_Store
+Thumbs.db
