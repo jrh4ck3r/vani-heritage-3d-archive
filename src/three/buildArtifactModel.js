@@ -359,77 +359,89 @@ async function buildAarthiPlateModel(artifact, loader, renderer) {
     loadTexture(loader, artifact.bottomTexture, renderer)
   ]);
 
-  // Spun brass plate LatheGeometry profile
-  const points = [
+  const topImg = topTex?.image;
+  const bottomImg = bottomTex?.image;
+
+  // Spun brass plate profile matching the real Kedah Aarthi Tattu side profile
+  const R_MAX = 1.54;
+  const topProfile = [
     new THREE.Vector2(0.0, 0.0),
     new THREE.Vector2(0.95, 0.01),
-    new THREE.Vector2(1.12, 0.14),
+    new THREE.Vector2(1.14, 0.14),
     new THREE.Vector2(1.42, 0.24),
-    new THREE.Vector2(1.52, 0.27),
-    new THREE.Vector2(1.54, 0.24),
-    new THREE.Vector2(1.40, 0.19),
-    new THREE.Vector2(1.10, 0.09),
-    new THREE.Vector2(0.93, -0.05),
-    new THREE.Vector2(0.0, -0.06)
+    new THREE.Vector2(1.52, 0.265),
+    new THREE.Vector2(R_MAX, 0.245)
   ];
 
-  const plateGeo = new THREE.LatheGeometry(points, 72);
+  const bottomProfile = [
+    new THREE.Vector2(0.0, -0.055),
+    new THREE.Vector2(0.93, -0.045),
+    new THREE.Vector2(1.12, 0.085),
+    new THREE.Vector2(1.40, 0.185),
+    new THREE.Vector2(R_MAX, 0.245)
+  ];
 
-  // Subtle physical denting/waviness on the outer rim matching real artifact's bent/dented condition
-  const pos = plateGeo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const y = pos.getY(i);
-    const z = pos.getZ(i);
-    const r = Math.hypot(x, z);
-    if (r > 1.15) {
-      const angle = Math.atan2(z, x);
-      const dent = Math.sin(angle * 5) * 0.022 + Math.cos(angle * 3 + 1.1) * 0.016;
-      pos.setY(i, y + dent * ((r - 1.15) / 0.4));
+  const applyRimDentsAndPlanarUVs = (geo, uvScale, flipV) => {
+    const pos = geo.attributes.position;
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      const z = pos.getZ(i);
+      const r = Math.hypot(x, z);
+
+      // Subtle physical denting/waviness on the outer rim matching real artifact
+      let newY = y;
+      if (r > 1.15) {
+        const angle = Math.atan2(z, x);
+        const dent = Math.sin(angle * 5) * 0.02 + Math.cos(angle * 3 + 1.1) * 0.015;
+        newY = y + dent * ((r - 1.15) / (R_MAX - 1.15));
+        pos.setY(i, newY);
+      }
+
+      // Planar radial UV mapping from center so only the brass plate (no background) maps onto the 3D surface
+      const u = 0.5 + (x / R_MAX) * uvScale;
+      const v = 0.5 + (flipV ? -z : z) / R_MAX * uvScale;
+      uv.setXY(i, u, v);
     }
-  }
-  plateGeo.computeVertexNormals();
+    pos.needsUpdate = true;
+    uv.needsUpdate = true;
+    geo.computeVertexNormals();
+  };
 
-  const brassMat = new THREE.MeshStandardMaterial({
-    color: 0xc59a47,
-    roughness: 0.36,
-    metalness: 0.78
+  const topGeo = new THREE.LatheGeometry(topProfile, 96);
+  applyRimDentsAndPlanarUVs(topGeo, 0.465, true);
+
+  const bottomGeo = new THREE.LatheGeometry(bottomProfile, 96);
+  applyRimDentsAndPlanarUVs(bottomGeo, 0.46, false);
+
+  const topMat = new THREE.MeshStandardMaterial({
+    map: topTex,
+    color: topImg ? 0xffffff : 0xc59a47,
+    roughness: 0.42,
+    metalness: 0.28,
+    side: THREE.DoubleSide
   });
 
-  const plateMesh = new THREE.Mesh(plateGeo, brassMat);
-  plateMesh.castShadow = true;
-  plateMesh.receiveShadow = true;
+  const bottomMat = new THREE.MeshStandardMaterial({
+    map: bottomTex || topTex,
+    color: bottomImg ? 0xffffff : 0xb38a3c,
+    roughness: 0.46,
+    metalness: 0.28,
+    side: THREE.DoubleSide
+  });
 
-  // Top & underside actual photo disc overlays for authentic patina/scratch inspection
-  const topDisc = new THREE.Mesh(
-    new THREE.CircleGeometry(1.48, 64),
-    new THREE.MeshStandardMaterial({
-      map: topTex,
-      roughness: 0.38,
-      metalness: 0.45,
-      transparent: true,
-      opacity: 0.94
-    })
-  );
-  topDisc.rotation.x = -Math.PI / 2;
-  topDisc.position.y = 0.085;
+  const topMesh = new THREE.Mesh(topGeo, topMat);
+  topMesh.castShadow = true;
+  topMesh.receiveShadow = true;
 
-  const bottomDisc = new THREE.Mesh(
-    new THREE.CircleGeometry(1.36, 64),
-    new THREE.MeshStandardMaterial({
-      map: bottomTex || topTex,
-      roughness: 0.42,
-      metalness: 0.45,
-      transparent: true,
-      opacity: 0.92
-    })
-  );
-  bottomDisc.rotation.x = Math.PI / 2;
-  bottomDisc.position.y = -0.065;
+  const bottomMesh = new THREE.Mesh(bottomGeo, bottomMat);
+  bottomMesh.castShadow = true;
+  bottomMesh.receiveShadow = true;
 
   const plateAssembly = new THREE.Group();
-  plateAssembly.add(plateMesh, topDisc, bottomDisc);
-  plateAssembly.rotation.x = 0.48;
+  plateAssembly.add(topMesh, bottomMesh);
+  plateAssembly.rotation.x = 0.52;
   plateAssembly.position.y = -0.05;
 
   group.add(plateAssembly, createPedestal(1.65));
