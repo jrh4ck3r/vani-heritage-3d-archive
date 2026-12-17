@@ -108,7 +108,9 @@ function ArtifactSlide({ artifact, index }) {
           <div style={{ fontSize: 13, color: '#9bbce0', fontWeight: 700, marginBottom: 4 }}>
             LATAR BELAKANG
           </div>
-          <div style={{ fontSize: 18, color: '#dfd3c0' }}>{artifact.latarBelakang[0]}</div>
+          <div style={{ fontSize: 18, color: '#dfd3c0' }}>
+            {artifact.sections.latar_belakang.items[0].text}
+          </div>
         </div>
 
         <div
@@ -122,7 +124,9 @@ function ArtifactSlide({ artifact, index }) {
           <div style={{ fontSize: 13, color: '#e59a8d', fontWeight: 700, marginBottom: 4 }}>
             KEROSAKAN
           </div>
-          <div style={{ fontSize: 18, color: '#dfd3c0' }}>{artifact.kerosakan[0]}</div>
+          <div style={{ fontSize: 18, color: '#dfd3c0' }}>
+            {artifact.sections.kerosakan.items[0].text}
+          </div>
         </div>
 
         <div
@@ -136,7 +140,9 @@ function ArtifactSlide({ artifact, index }) {
           <div style={{ fontSize: 13, color: '#8ee0b7', fontWeight: 700, marginBottom: 4 }}>
             LANGKAH KONSERVASI
           </div>
-          <div style={{ fontSize: 18, color: '#dfd3c0' }}>{artifact.konservasi[0]}</div>
+          <div style={{ fontSize: 18, color: '#dfd3c0' }}>
+            {artifact.sections.konservasi.items[0].text}
+          </div>
         </div>
       </div>
     </AbsoluteFill>

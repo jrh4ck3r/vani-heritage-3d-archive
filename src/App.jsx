@@ -5,274 +5,249 @@ import ThreeArtifactViewer from './components/ThreeArtifactViewer';
 import { ArtifactShowcase, SHOWCASE_DURATION } from './remotion/ArtifactShowcase';
 
 export default function App() {
-  const [selectedId, setSelectedId] = useState(ARTIFACTS[0].id);
-  const [category, setCategory] = useState('all');
-  const [mode, setMode] = useState('3d'); // '3d' | 'remotion'
-  const [activeTab, setActiveTab] = useState('all');
+  const [selectedId, setSelectedId] = useState('ART-07');
+  const [activeSectionKey, setActiveSectionKey] = useState('latar_belakang');
+  const [autoRotate, setAutoRotate] = useState(true);
+  const [isCardCollapsed, setIsCardCollapsed] = useState(false);
+  const [cardOpen, setCardOpen] = useState(0);
+  const [resetSignal, setResetSignal] = useState(0);
   const [inspectMedia, setInspectMedia] = useState(null);
-
-  const filteredArtifacts = useMemo(() => {
-    if (category === 'all') return ARTIFACTS;
-    return ARTIFACTS.filter((a) => a.category === category);
-  }, [category]);
+  const [showRemotionModal, setShowRemotionModal] = useState(false);
 
   const activeArtifact = useMemo(() => {
     return ARTIFACTS.find((a) => a.id === selectedId) || ARTIFACTS[0];
   }, [selectedId]);
 
-  const selectCategory = (cat) => {
-    setCategory(cat);
-    const list = cat === 'all' ? ARTIFACTS : ARTIFACTS.filter((a) => a.category === cat);
-    if (list.length > 0 && !list.some((a) => a.id === selectedId)) {
-      setSelectedId(list[0].id);
+  const activeSection = activeArtifact.sections[activeSectionKey] || activeArtifact.sections.latar_belakang;
+
+  const handleSelectArtifact = (id) => {
+    setSelectedId(id);
+    setActiveSectionKey('latar_belakang');
+    setCardOpen(0);
+    setIsCardCollapsed(false);
+    setResetSignal((n) => n + 1);
+  };
+
+  const handleSelectSection = (key) => {
+    setActiveSectionKey(key);
+    setIsCardCollapsed(false);
+    if (activeArtifact.modelType === 'wedding-card') {
+      if (key === 'kegunaan') setCardOpen(1);
+      else if (key === 'latar_belakang') setCardOpen(0);
     }
   };
 
-  const dossierSections = [
-    { key: 'latarBelakang', title: 'Latar Belakang', icon: '📜', cls: 'type-bg', items: activeArtifact.latarBelakang },
-    { key: 'kegunaan', title: 'Kegunaan', icon: '✦', cls: 'type-use', items: activeArtifact.kegunaan },
-    { key: 'kerosakan', title: 'Kerosakan', icon: '⚠', cls: 'type-dmg', items: activeArtifact.kerosakan },
-    { key: 'konservasi', title: 'Langkah Konservasi', icon: '🛡', cls: 'type-con', items: activeArtifact.konservasi }
-  ];
-
-  const visibleSections =
-    activeTab === 'all' ? dossierSections : dossierSections.filter((s) => s.key === activeTab);
+  const handleReset = () => {
+    setActiveSectionKey('latar_belakang');
+    setCardOpen(0);
+    setResetSignal((n) => n + 1);
+  };
 
   return (
-    <div className="app-shell">
-      {/* Header */}
-      <header className="topbar">
-        <div className="brand">
-          <div className="brand-crest">✦</div>
-          <div>
-            <p className="brand-eyebrow">Muzium Digital Three.js &amp; Remotion</p>
-            <h1 className="brand-title">Arkib Warisan Perkahwinan Masyarakat India</h1>
+    <div className="museum-viewport">
+      {/* Full-Screen 3D Canvas + 3D Hotspot Pins */}
+      <ThreeArtifactViewer
+        artifact={activeArtifact}
+        activeSectionKey={activeSectionKey}
+        onSelectSection={handleSelectSection}
+        autoRotate={autoRotate}
+        cardOpen={cardOpen}
+        resetSignal={resetSignal}
+      />
+
+      {/* Top Header Overlay */}
+      <header className="museum-header">
+        <div className="header-left">
+          <div className="origin-badge">
+            <span className="origin-dot" />
+            {activeArtifact.originBadge}
           </div>
+          <h1 className="artifact-heading gold-gradient-text">{activeArtifact.name}</h1>
+          <p className="artifact-sub">{activeArtifact.subtitle}</p>
         </div>
 
-        <div className="mode-switch" role="group" aria-label="Mod paparan">
+        <div className="header-actions">
           <button
             type="button"
-            className={`mode-btn ${mode === '3d' ? 'active' : ''}`}
-            onClick={() => setMode('3d')}
+            className="glass-btn"
+            onClick={() => setAutoRotate((v) => !v)}
           >
-            ❖ Model 3D Interaktif
+            <svg className="btn-svg" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+              />
+            </svg>
+            <span>{autoRotate ? 'Putar Auto: Hidup' : 'Putar Auto: Mati'}</span>
           </button>
+
+          <button type="button" className="glass-btn" onClick={handleReset}>
+            <svg className="btn-svg" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8"
+              />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M3 3v5h5" />
+            </svg>
+            <span>Set Semula</span>
+          </button>
+
           <button
             type="button"
-            className={`mode-btn ${mode === 'remotion' ? 'active' : ''}`}
-            onClick={() => setMode('remotion')}
+            className="glass-btn glass-btn-accent"
+            onClick={() => setShowRemotionModal(true)}
           >
-            ▶ Video Dokumentari (Remotion)
+            <span>▶ Video Remotion</span>
           </button>
         </div>
       </header>
 
-      {/* Filter Bar */}
-      <div className="filter-bar">
-        <div className="filter-pills">
-          <button
-            type="button"
-            className={`pill ${category === 'all' ? 'active' : ''}`}
-            onClick={() => selectCategory('all')}
-          >
-            Semua Artifak ({ARTIFACTS.length})
-          </button>
-          <button
-            type="button"
-            className={`pill ${category === 'fotografi' ? 'active' : ''}`}
-            onClick={() => selectCategory('fotografi')}
-          >
-            Fotografi (2)
-          </button>
-          <button
-            type="button"
-            className={`pill ${category === 'tekstil' ? 'active' : ''}`}
-            onClick={() => selectCategory('tekstil')}
-          >
-            Tekstil &amp; Busana (3)
-          </button>
-          <button
-            type="button"
-            className={`pill ${category === 'dokumen' ? 'active' : ''}`}
-            onClick={() => selectCategory('dokumen')}
-          >
-            Dokumen &amp; Kad (1)
-          </button>
-          <button
-            type="button"
-            className={`pill ${category === 'logam' ? 'active' : ''}`}
-            onClick={() => selectCategory('logam')}
-          >
-            Logam &amp; Upacara (1)
-          </button>
+      {/* Artifact Switcher Bar (All 7 Sorted Artifacts) */}
+      <div className="artifact-switcher-wrap">
+        <div className="artifact-switcher glass-panel">
+          {ARTIFACTS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`artifact-chip ${item.id === activeArtifact.id ? 'active' : ''}`}
+              onClick={() => handleSelectArtifact(item.id)}
+              title={item.name}
+            >
+              <img src={encodeURI(item.primaryTexture)} alt={item.shortName} />
+              <div className="chip-text">
+                <span className="chip-id">{item.id}</span>
+                <span className="chip-name">{item.shortName}</span>
+              </div>
+            </button>
+          ))}
         </div>
       </div>
 
-      {mode === '3d' ? (
-        <main className="workspace-grid">
-          {/* Left Column: Interactive Three.js 3D Model + Artifact Selector Rail */}
-          <section className="stage-column">
-            <ThreeArtifactViewer artifact={activeArtifact} />
-
-            {/* 7-Artifact Selector Rail */}
-            <div className="artifact-rail-wrap">
-              <div className="rail-header">
-                <span>Pilih Artifak ({filteredArtifacts.length})</span>
-                <span className="rail-hint">Klik untuk muat model 3D khusus</span>
-              </div>
-              <div className="artifact-rail">
-                {filteredArtifacts.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className={`rail-card ${item.id === activeArtifact.id ? 'active' : ''}`}
-                    onClick={() => setSelectedId(item.id)}
-                  >
-                    <div className="rail-thumb">
-                      <img src={encodeURI(item.primaryTexture)} alt={item.shortName} />
-                    </div>
-                    <div className="rail-meta">
-                      <span className="rail-id">{item.id}</span>
-                      <span className="rail-name">{item.shortName}</span>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </section>
-
-          {/* Right Column: Artifact Dossier + Original 2D Media Gallery */}
-          <aside className="dossier-column">
-            <div className="dossier-header">
-              <div className="dossier-badges">
-                <span className="badge-cat">{activeArtifact.categoryLabel}</span>
-                <span className="badge-id">{activeArtifact.id}</span>
-              </div>
-              <h2 className="dossier-title">{activeArtifact.name}</h2>
-              <p className="dossier-subtitle">{activeArtifact.subtitle}</p>
-            </div>
-
-            <div className="dossier-tabs">
+      {/* Bottom Bar: 4 Section Navigation Tabs + Glassmorphic Info Card */}
+      <div className="museum-bottom">
+        <div className="bottom-left-col">
+          {activeArtifact.modelType === 'wedding-card' && (
+            <div className="card-flap-bar glass-panel">
+              <span className="flap-label">Lipatan Kad 3D ({Math.round(cardOpen * 100)}%)</span>
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.01"
+                value={cardOpen}
+                onChange={(e) => setCardOpen(parseFloat(e.target.value))}
+                aria-label="Buka atau tutup kad jemputan 3D"
+              />
               <button
                 type="button"
-                className={`tab-btn ${activeTab === 'all' ? 'active' : ''}`}
-                onClick={() => setActiveTab('all')}
+                className="flap-toggle-btn"
+                onClick={() => setCardOpen((v) => (v > 0.5 ? 0 : 1))}
               >
-                Semua
-              </button>
-              <button
-                type="button"
-                className={`tab-btn ${activeTab === 'latarBelakang' ? 'active' : ''}`}
-                onClick={() => setActiveTab('latarBelakang')}
-              >
-                Latar Belakang
-              </button>
-              <button
-                type="button"
-                className={`tab-btn ${activeTab === 'kegunaan' ? 'active' : ''}`}
-                onClick={() => setActiveTab('kegunaan')}
-              >
-                Kegunaan
-              </button>
-              <button
-                type="button"
-                className={`tab-btn ${activeTab === 'kerosakan' ? 'active' : ''}`}
-                onClick={() => setActiveTab('kerosakan')}
-              >
-                Kerosakan
-              </button>
-              <button
-                type="button"
-                className={`tab-btn ${activeTab === 'konservasi' ? 'active' : ''}`}
-                onClick={() => setActiveTab('konservasi')}
-              >
-                Konservasi
+                {cardOpen > 0.5 ? 'Tutup Kad' : 'Buka Kad'}
               </button>
             </div>
+          )}
 
-            <div className="dossier-scroll">
-              {visibleSections.map((sec) => (
-                <div key={sec.key} className={`info-box ${sec.cls}`}>
-                  <h3>
-                    <span>{sec.icon}</span> {sec.title}
-                  </h3>
-                  <ul>
-                    {sec.items.map((text, i) => (
-                      <li key={i}>{text}</li>
-                    ))}
-                  </ul>
+          <nav aria-label="Bahagian Artifak" className="section-nav glass-panel">
+            {Object.values(activeArtifact.sections).map((sec) => {
+              const isMatch = sec.id === activeSectionKey;
+              return (
+                <button
+                  key={sec.id}
+                  type="button"
+                  className={`tab-btn ${isMatch ? 'active' : ''}`}
+                  onClick={() => handleSelectSection(sec.id)}
+                >
+                  <span className={`tab-num ${isMatch ? 'active' : ''}`}>{sec.number}</span>
+                  <span>{sec.title}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Floating Museum Information Card */}
+        <aside id="info-card" className="info-card glass-panel">
+          <div className="info-card-head">
+            <div>
+              <div className="info-card-meta">
+                <span className="card-badge">{activeSection.badge}</span>
+                <span className="card-zone">• {activeSection.zone}</span>
+              </div>
+              <h2 className="card-title">{activeSection.title}</h2>
+            </div>
+
+            <button
+              type="button"
+              className="collapse-btn"
+              title="Kecilkan / Besarkan Kad"
+              onClick={() => setIsCardCollapsed((v) => !v)}
+            >
+              <svg
+                className={`chevron-svg ${isCardCollapsed ? 'rotated' : ''}`}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                viewBox="0 0 24 24"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+          </div>
+
+          {!isCardCollapsed && (
+            <div className="info-card-body custom-scrollbar">
+              {activeSection.items.map((item, idx) => (
+                <div key={idx} className="info-item">
+                  <div className="info-item-label">{item.label}</div>
+                  <p className="info-item-text">{item.text}</p>
                 </div>
               ))}
 
-              {/* Original 2D Media Switcher */}
-              <div className="media-gallery-box">
-                <div className="media-gallery-head">
-                  <h4>Media 2D Asli Terisih ({activeArtifact.media.length})</h4>
-                  <span>Klik untuk periksa resolusi penuh</span>
+              {/* Original 2D Media Strip */}
+              <div className="media-strip-box">
+                <div className="media-strip-title">
+                  Gambar &amp; Video 2D Asli ({activeArtifact.media.length})
                 </div>
-                <div className="media-grid">
+                <div className="media-strip-list">
                   {activeArtifact.media.map((m, idx) => (
                     <button
                       key={idx}
                       type="button"
-                      className="media-tile"
+                      className="media-thumb-pill"
                       onClick={() => setInspectMedia(m)}
+                      title={m.label}
                     >
                       {m.type === 'video' ? (
-                        <div className="video-tile-icon">▶ Video</div>
+                        <span className="thumb-vid">▶</span>
                       ) : (
                         <img src={encodeURI(m.src)} alt={m.label} />
                       )}
-                      <span className="media-tile-label">{m.label}</span>
+                      <span>{m.label}</span>
                     </button>
                   ))}
                 </div>
               </div>
             </div>
-          </aside>
-        </main>
-      ) : (
-        <main className="remotion-stage">
-          <div className="remotion-card">
-            <div className="remotion-head">
-              <div>
-                <h2>Tayangan Dokumentari Artifak (Remotion Player)</h2>
-                <p>
-                  Komposisi video interaktif merangkumi kesemua 7 artifak, nama rasmi, kerosakan,
-                  dan langkah konservasi.
-                </p>
-              </div>
-            </div>
-            <div className="remotion-player-wrap">
-              <Player
-                component={ArtifactShowcase}
-                durationInFrames={SHOWCASE_DURATION}
-                compositionWidth={1280}
-                compositionHeight={720}
-                fps={30}
-                controls
-                loop
-                style={{ width: '100%', borderRadius: 14, overflow: 'hidden' }}
-              />
-            </div>
-          </div>
-        </main>
-      )}
+          )}
+        </aside>
+      </div>
 
-      {/* Lightbox for untouched 2D photo/video inspection */}
+      {/* Original 2D Media Lightbox */}
       {inspectMedia && (
-        <div className="lightbox" onClick={() => setInspectMedia(null)}>
-          <div className="lightbox-inner" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-backdrop" onClick={() => setInspectMedia(null)}>
+          <div className="modal-box glass-panel" onClick={(e) => e.stopPropagation()}>
             <button
               type="button"
-              className="lightbox-close"
+              className="modal-close-btn"
               onClick={() => setInspectMedia(null)}
               aria-label="Tutup"
             >
               ✕
             </button>
-            <div className="lightbox-caption">
+            <div className="modal-title-bar">
               <strong>{activeArtifact.name}</strong> — {inspectMedia.label}
             </div>
             {inspectMedia.type === 'video' ? (
@@ -280,6 +255,35 @@ export default function App() {
             ) : (
               <img src={encodeURI(inspectMedia.src)} alt={inspectMedia.label} />
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Remotion Documentary Modal */}
+      {showRemotionModal && (
+        <div className="modal-backdrop" onClick={() => setShowRemotionModal(false)}>
+          <div className="modal-box modal-box-wide glass-panel" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className="modal-close-btn"
+              onClick={() => setShowRemotionModal(false)}
+              aria-label="Tutup"
+            >
+              ✕
+            </button>
+            <div className="modal-title-bar">
+              <strong>Dokumentari Artifak Remotion</strong> — Kesemua 7 Artifak Warisan
+            </div>
+            <Player
+              component={ArtifactShowcase}
+              durationInFrames={SHOWCASE_DURATION}
+              compositionWidth={1280}
+              compositionHeight={720}
+              fps={30}
+              controls
+              loop
+              style={{ width: '100%', borderRadius: 12, overflow: 'hidden' }}
+            />
           </div>
         </div>
       )}

@@ -1,111 +1,108 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildArtifactModel } from '../three/buildArtifactModel';
 
-const LIGHTING_PRESETS = {
-  hangat: { key: 0xffe4b5, keyInt: 2.3, fill: 0xffd28a, fillInt: 0.95, amb: 0.85, bg: 0x120d0a },
-  galeri: { key: 0xffffff, keyInt: 2.5, fill: 0xd8e6ff, fillInt: 1.15, amb: 1.05, bg: 0x161412 },
-  dramatik: { key: 0xffcf77, keyInt: 2.9, fill: 0x456699, fillInt: 0.65, amb: 0.45, bg: 0x090705 }
-};
-
-export default function ThreeArtifactViewer({ artifact }) {
+export default function ThreeArtifactViewer({
+  artifact,
+  activeSectionKey,
+  onSelectSection,
+  autoRotate,
+  cardOpen,
+  resetSignal
+}) {
   const containerRef = useRef(null);
-  const controlsRef = useRef(null);
+  const hotspotsRef = useRef({});
   const cameraRef = useRef(null);
+  const controlsRef = useRef(null);
   const modelHandleRef = useRef(null);
-
-  const [autoRotate, setAutoRotate] = useState(true);
-  const [lighting, setLighting] = useState('hangat');
-  const [cardOpen, setCardOpen] = useState(0);
-  const [loading, setLoading] = useState(true);
-
+  const transitionRef = useRef(null);
   const autoRotateRef = useRef(autoRotate);
   autoRotateRef.current = autoRotate;
+
+  const onSelectSectionRef = useRef(onSelectSection);
+  onSelectSectionRef.current = onSelectSection;
+
+  const artifactRef = useRef(artifact);
+  artifactRef.current = artifact;
+
+  const [loading, setLoading] = useState(true);
+  const [hoverInfo, setHoverInfo] = useState({ visible: false, text: '', x: 0, y: 0 });
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
     setLoading(true);
-    setCardOpen(0);
-
-    const width = container.clientWidth || 700;
-    const height = container.clientHeight || 520;
+    setHoverInfo((prev) => ({ ...prev, visible: false }));
+    transitionRef.current = null;
 
     const scene = new THREE.Scene();
-    const preset = LIGHTING_PRESETS[lighting] || LIGHTING_PRESETS.hangat;
-    scene.background = new THREE.Color(preset.bg);
-    scene.fog = new THREE.FogExp2(preset.bg, 0.065);
+    scene.background = new THREE.Color(0x121110);
+    scene.fog = new THREE.FogExp2(0x121110, 0.055);
 
-    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
-    camera.position.set(0, 0.45, 5.1);
+    const initialSec = artifact.sections.latar_belakang;
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(...initialSec.camPos);
     cameraRef.current = camera;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setSize(width, height);
+    renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMappingExposure = 1.18;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
+    // Studio Environment Map (RoomEnvironment) for realistic metallic/glass reflections
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    const roomEnv = new RoomEnvironment();
+    scene.environment = pmremGenerator.fromScene(roomEnv, 0.04).texture;
+    roomEnv.dispose();
+    pmremGenerator.dispose();
+
+    // Museum Studio Lighting
+    const ambientLight = new THREE.AmbientLight(0xfff5e4, 0.35);
+    scene.add(ambientLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfff1d6, 1.45);
+    keyLight.position.set(3.5, 6.0, 3.2);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 2048;
+    keyLight.shadow.mapSize.height = 2048;
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 15;
+    keyLight.shadow.bias = -0.0005;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xdce8ff, 0.85);
+    rimLight.position.set(-4.0, 4.2, -3.5);
+    scene.add(rimLight);
+
+    const fillLight = new THREE.PointLight(0xffb84d, 0.45, 10);
+    fillLight.position.set(0, 1.2, 2.8);
+    scene.add(fillLight);
+
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
-    controls.minDistance = 2.0;
-    controls.maxDistance = 9.5;
-    controls.maxPolarAngle = Math.PI * 0.85;
+    controls.minDistance = 2.1;
+    controls.maxDistance = 8.5;
+    controls.maxPolarAngle = Math.PI * 0.62;
+    controls.target.set(...initialSec.camTarget);
     controls.autoRotate = autoRotateRef.current;
     controls.autoRotateSpeed = 1.1;
+    controls.update();
     controlsRef.current = controls;
 
-    // Lights
-    const ambient = new THREE.AmbientLight(0xffffff, preset.amb);
-    const keyLight = new THREE.DirectionalLight(preset.key, preset.keyInt);
-    keyLight.position.set(3.5, 5.5, 4.5);
-    keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(1024, 1024);
-
-    const fillLight = new THREE.DirectionalLight(preset.fill, preset.fillInt);
-    fillLight.position.set(-4, 2.5, -3);
-
-    const rimLight = new THREE.PointLight(0xd4a853, 1.4, 12);
-    rimLight.position.set(0, 3.2, -3.2);
-
-    scene.add(ambient, keyLight, fillLight, rimLight);
-
-    // Subtle museum floor plane
-    const floor = new THREE.Mesh(
-      new THREE.CircleGeometry(9, 64),
-      new THREE.MeshStandardMaterial({ color: 0x0e0a08, roughness: 0.9, metalness: 0.1 })
-    );
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.y = -1.76;
-    floor.receiveShadow = true;
-    scene.add(floor);
-
-    // Floating 3D golden dust particles
-    const particleCount = 90;
-    const pGeo = new THREE.BufferGeometry();
-    const pPos = new Float32Array(particleCount * 3);
-    for (let i = 0; i < particleCount; i++) {
-      pPos[i * 3] = (Math.random() - 0.5) * 9;
-      pPos[i * 3 + 1] = Math.random() * 5 - 1.5;
-      pPos[i * 3 + 2] = (Math.random() - 0.5) * 9;
-    }
-    pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
-    const pMat = new THREE.PointsMaterial({
-      color: 0xe6be6a,
-      size: 0.035,
-      transparent: true,
-      opacity: 0.55
+    controls.addEventListener('start', () => {
+      transitionRef.current = null;
     });
-    const particles = new THREE.Points(pGeo, pMat);
-    scene.add(particles);
 
     let disposed = false;
     let activeGroup = null;
@@ -118,25 +115,113 @@ export default function ThreeArtifactViewer({ artifact }) {
       setLoading(false);
     });
 
-    const handleResize = () => {
-      if (!container) return;
-      const w = container.clientWidth;
-      const h = container.clientHeight;
-      if (!w || !h) return;
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
+    // Raycaster for direct 3D click & hover tooltip
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    const onPointerDown = (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
     };
-    window.addEventListener('resize', handleResize);
+
+    const onPointerMove = (e) => {
+      const handle = modelHandleRef.current;
+      if (!handle?.hitTarget) return;
+
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointer, camera);
+      const intersects = raycaster.intersectObject(handle.hitTarget, true);
+
+      if (intersects.length > 0) {
+        renderer.domElement.style.cursor = 'pointer';
+        const hitKey = handle.getSectionFromHit(intersects[0].point);
+        const hitSec = artifactRef.current.sections[hitKey];
+        if (hitSec) {
+          setHoverInfo({
+            visible: true,
+            text: `Klik: ${hitSec.title}`,
+            x: e.clientX + 14,
+            y: e.clientY + 14
+          });
+        }
+      } else {
+        renderer.domElement.style.cursor = 'grab';
+        setHoverInfo((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+      }
+    };
+
+    const onPointerUp = (e) => {
+      const dx = e.clientX - pointerDownPos.x;
+      const dy = e.clientY - pointerDownPos.y;
+      if (Math.hypot(dx, dy) > 6) return;
+
+      const handle = modelHandleRef.current;
+      if (!handle?.hitTarget) return;
+
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointer, camera);
+      const intersects = raycaster.intersectObject(handle.hitTarget, true);
+      if (intersects.length > 0) {
+        const hitKey = handle.getSectionFromHit(intersects[0].point);
+        onSelectSectionRef.current(hitKey, true);
+      }
+    };
+
+    const onResize = () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    };
+
+    renderer.domElement.addEventListener('pointerdown', onPointerDown);
+    renderer.domElement.addEventListener('pointermove', onPointerMove);
+    renderer.domElement.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('resize', onResize);
 
     let animId = 0;
-    const clock = new THREE.Clock();
     const animate = () => {
       animId = requestAnimationFrame(animate);
-      const elapsed = clock.getElapsedTime();
-      particles.rotation.y = elapsed * 0.03;
+
+      if (transitionRef.current) {
+        const tr = transitionRef.current;
+        tr.progress += 0.035;
+        const t = Math.min(tr.progress, 1);
+        const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+        camera.position.lerpVectors(tr.startPos, tr.endPos, ease);
+        controls.target.lerpVectors(tr.startTarget, tr.endTarget, ease);
+        if (t >= 1) transitionRef.current = null;
+      }
+
       controls.autoRotate = autoRotateRef.current;
       controls.update();
+
+      // Update 2D screen positions of 3D hotspot pins
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      Object.values(artifactRef.current.sections).forEach((sec) => {
+        const el = hotspotsRef.current[sec.id];
+        if (!el) return;
+        const proj = new THREE.Vector3(...sec.pinPos).project(camera);
+        if (proj.z > 1) {
+          el.style.opacity = '0';
+          el.style.pointerEvents = 'none';
+          return;
+        }
+        const x = (proj.x * 0.5 + 0.5) * width;
+        const y = (-(proj.y * 0.5) + 0.5) * height;
+        el.style.left = `${x}px`;
+        el.style.top = `${y}px`;
+        el.style.opacity = '1';
+        el.style.pointerEvents = 'auto';
+      });
+
       renderer.render(scene, camera);
     };
     animate();
@@ -144,97 +229,92 @@ export default function ThreeArtifactViewer({ artifact }) {
     return () => {
       disposed = true;
       cancelAnimationFrame(animId);
-      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('resize', onResize);
+      renderer.domElement.removeEventListener('pointerdown', onPointerDown);
+      renderer.domElement.removeEventListener('pointermove', onPointerMove);
+      renderer.domElement.removeEventListener('pointerup', onPointerUp);
       controls.dispose();
       renderer.dispose();
       if (activeGroup) scene.remove(activeGroup);
       modelHandleRef.current = null;
     };
-  }, [artifact, lighting]);
+  }, [artifact]);
 
+  // Smooth camera transition whenever activeSectionKey or resetSignal changes
+  useEffect(() => {
+    const camera = cameraRef.current;
+    const controls = controlsRef.current;
+    const sec = artifact.sections[activeSectionKey];
+    if (!camera || !controls || !sec) return;
+
+    transitionRef.current = {
+      startPos: camera.position.clone(),
+      endPos: new THREE.Vector3(...sec.camPos),
+      startTarget: controls.target.clone(),
+      endTarget: new THREE.Vector3(...sec.camTarget),
+      progress: 0
+    };
+  }, [artifact, activeSectionKey, resetSignal]);
+
+  // Wedding Card 3D open/close animation
   useEffect(() => {
     if (modelHandleRef.current?.setCardOpenProgress) {
       modelHandleRef.current.setCardOpenProgress(cardOpen);
     }
   }, [cardOpen]);
 
-  const resetCamera = () => {
-    if (cameraRef.current && controlsRef.current) {
-      cameraRef.current.position.set(0, 0.45, 5.1);
-      controlsRef.current.target.set(0, 0, 0);
-      controlsRef.current.update();
-    }
-  };
-
   return (
-    <div className="three-viewer-wrapper">
-      <div className="three-hud-top">
-        <div className="hud-badge">
-          <span className="dot-live" /> Model 3D Three.js • {artifact.id}
-        </div>
+    <>
+      <div ref={containerRef} id="canvas-container" />
 
-        <div className="hud-controls">
-          <button
-            type="button"
-            className={`hud-btn ${autoRotate ? 'active' : ''}`}
-            onClick={() => setAutoRotate((v) => !v)}
-          >
-            {autoRotate ? '⟳ Putar Auto: ON' : '⟳ Putar Auto: OFF'}
-          </button>
-          <button type="button" className="hud-btn" onClick={resetCamera}>
-            ⌖ Set Semula Kamera
-          </button>
-          <select
-            className="hud-select"
-            value={lighting}
-            onChange={(e) => setLighting(e.target.value)}
-            aria-label="Pilih pencahayaan 3D"
-          >
-            <option value="hangat">Cahaya: Muzium Hangat</option>
-            <option value="galeri">Cahaya: Galeri Terang</option>
-            <option value="dramatik">Cahaya: Dramatik</option>
-          </select>
-        </div>
+      {/* 2D Projected 3D Hotspot Overlay Pins */}
+      <div id="hotspots-layer">
+        {Object.values(artifact.sections).map((sec) => {
+          const isActive = sec.id === activeSectionKey;
+          return (
+            <button
+              key={sec.id}
+              ref={(el) => {
+                hotspotsRef.current[sec.id] = el;
+              }}
+              type="button"
+              className="hotspot-pin"
+              aria-label={`${sec.number}. ${sec.title}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectSection(sec.id, true);
+              }}
+            >
+              <span className="pin-ring-wrap">
+                <span className="hotspot-ring" />
+                <span className={`pin-circle ${isActive ? 'is-active' : ''}`}>{sec.number}</span>
+              </span>
+              <span className={`pin-label ${isActive ? 'is-active' : ''}`}>{sec.title}</span>
+            </button>
+          );
+        })}
       </div>
 
-      <div ref={containerRef} className="three-canvas-host" />
+      {/* Hover Tooltip */}
+      <div
+        id="hover-hint"
+        style={{
+          opacity: hoverInfo.visible ? 1 : 0,
+          left: `${hoverInfo.x}px`,
+          top: `${hoverInfo.y}px`
+        }}
+      >
+        {hoverInfo.text}
+      </div>
 
+      {/* Loading Overlay */}
       {loading && (
-        <div className="three-loading">
-          <div className="spinner" />
-          <span>Memuatkan Model 3D {artifact.shortName}...</span>
+        <div id="loader">
+          <div className="loader-spinner" />
+          <p className="loader-title">Menjana Model 3D {artifact.shortName}...</p>
+          <p className="loader-sub">Tekstur permukaan, pencahayaan studio &amp; perincian artifak</p>
         </div>
       )}
-
-      {artifact.modelType === 'wedding-card' && (
-        <div className="card-3d-control">
-          <label htmlFor="card-open-slider">
-            <span>Lipatan Kad Jemputan 3D</span>
-            <strong>{Math.round(cardOpen * 100)}% Terbuka</strong>
-          </label>
-          <input
-            id="card-open-slider"
-            type="range"
-            min="0"
-            max="1"
-            step="0.01"
-            value={cardOpen}
-            onChange={(e) => setCardOpen(parseFloat(e.target.value))}
-          />
-          <button
-            type="button"
-            className="hud-btn active"
-            onClick={() => setCardOpen((v) => (v > 0.5 ? 0 : 1))}
-          >
-            {cardOpen > 0.5 ? 'Tutup Kad' : 'Buka Kad'}
-          </button>
-        </div>
-      )}
-
-      <div className="three-hud-bottom">
-        <span>Seret untuk putar 360° • Skrol untuk zum • Klik kanan untuk gerak</span>
-        <span>Imej 2D asli dikekalkan tanpa ubah ciri wajah/reka bentuk</span>
-      </div>
-    </div>
+    </>
   );
 }
