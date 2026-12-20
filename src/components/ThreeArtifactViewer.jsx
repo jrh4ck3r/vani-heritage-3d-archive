@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildArtifactModel } from '../three/buildArtifactModel';
 
 const LIGHTING_PRESETS = {
-  hangat: { key: 0xffe4b5, keyInt: 2.3, fill: 0xffd28a, fillInt: 0.95, amb: 0.85, bg: 0x120d0a },
-  galeri: { key: 0xffffff, keyInt: 2.5, fill: 0xd8e6ff, fillInt: 1.15, amb: 1.05, bg: 0x161412 },
-  dramatik: { key: 0xffcf77, keyInt: 2.9, fill: 0x456699, fillInt: 0.65, amb: 0.45, bg: 0x090705 }
+  hangat: { key: 0xfff0d4, keyInt: 3.3, fill: 0xffe2b5, fillInt: 1.75, amb: 1.25, hemiInt: 1.15, envInt: 1.05, exposure: 1.28, bg: 0x1c1510 },
+  galeri: { key: 0xffffff, keyInt: 3.7, fill: 0xe6f0ff, fillInt: 2.1, amb: 1.55, hemiInt: 1.4, envInt: 1.3, exposure: 1.35, bg: 0x24201c },
+  dramatik: { key: 0xffd78a, keyInt: 3.5, fill: 0x7b98c4, fillInt: 1.1, amb: 0.75, hemiInt: 0.75, envInt: 0.72, exposure: 1.18, bg: 0x120e0b }
 };
 
 export default function ThreeArtifactViewer({ artifact }) {
@@ -36,7 +37,7 @@ export default function ThreeArtifactViewer({ artifact }) {
     const scene = new THREE.Scene();
     const preset = LIGHTING_PRESETS[lighting] || LIGHTING_PRESETS.hangat;
     scene.background = new THREE.Color(preset.bg);
-    scene.fog = new THREE.FogExp2(preset.bg, 0.065);
+    scene.fog = new THREE.FogExp2(preset.bg, 0.045);
 
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
     camera.position.set(0, 0.45, 5.1);
@@ -48,7 +49,17 @@ export default function ThreeArtifactViewer({ artifact }) {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMappingExposure = preset.exposure;
+
+    // Studio IBL environment map so metallic artifacts (brass, silver, copper) reflect rich light
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    pmremGenerator.compileEquirectangularShader();
+    const roomEnv = new RoomEnvironment();
+    const envRT = pmremGenerator.fromScene(roomEnv, 0.04);
+    scene.environment = envRT.texture;
+    if ('environmentIntensity' in scene) {
+      scene.environmentIntensity = preset.envInt;
+    }
 
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
@@ -65,23 +76,28 @@ export default function ThreeArtifactViewer({ artifact }) {
 
     // Lights
     const ambient = new THREE.AmbientLight(0xffffff, preset.amb);
+    const hemiLight = new THREE.HemisphereLight(0xfff6e5, 0x4a392a, preset.hemiInt);
+
     const keyLight = new THREE.DirectionalLight(preset.key, preset.keyInt);
     keyLight.position.set(3.5, 5.5, 4.5);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(1024, 1024);
 
     const fillLight = new THREE.DirectionalLight(preset.fill, preset.fillInt);
-    fillLight.position.set(-4, 2.5, -3);
+    fillLight.position.set(-3.8, 3.2, 4.2);
 
-    const rimLight = new THREE.PointLight(0xd4a853, 1.4, 12);
-    rimLight.position.set(0, 3.2, -3.2);
+    const bounceLight = new THREE.DirectionalLight(0xffe8c2, preset.fillInt * 0.55);
+    bounceLight.position.set(3.2, -0.5, 3.5);
 
-    scene.add(ambient, keyLight, fillLight, rimLight);
+    const rimLight = new THREE.PointLight(0xf3d082, 2.4, 14);
+    rimLight.position.set(0, 3.4, -3.2);
+
+    scene.add(ambient, hemiLight, keyLight, fillLight, bounceLight, rimLight);
 
     // Subtle museum floor plane
     const floor = new THREE.Mesh(
       new THREE.CircleGeometry(9, 64),
-      new THREE.MeshStandardMaterial({ color: 0x0e0a08, roughness: 0.9, metalness: 0.1 })
+      new THREE.MeshStandardMaterial({ color: 0x1a1410, roughness: 0.82, metalness: 0.12 })
     );
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -1.76;
@@ -146,6 +162,9 @@ export default function ThreeArtifactViewer({ artifact }) {
       cancelAnimationFrame(animId);
       window.removeEventListener('resize', handleResize);
       controls.dispose();
+      envRT.dispose();
+      roomEnv.dispose();
+      pmremGenerator.dispose();
       renderer.dispose();
       if (activeGroup) scene.remove(activeGroup);
       modelHandleRef.current = null;
@@ -170,7 +189,7 @@ export default function ThreeArtifactViewer({ artifact }) {
     <div className="three-viewer-wrapper">
       <div className="three-hud-top">
         <div className="hud-badge">
-          <span className="dot-live" /> Model 3D Three.js • {artifact.id}
+          <span className="dot-live" /> Model 3D Three.js • {artifact.id} • {artifact.code}
         </div>
 
         <div className="hud-controls">
