@@ -249,9 +249,9 @@ export const ARTIFACTS = [
     subtitle: 'Lampu minyak loyang tradisional berukiran Dewi Lakshmi untuk adat dan upacara Hindu',
     category: 'logam',
     categoryLabel: 'Logam & Upacara',
-    modelType: 'kamatchi-lamp',
+    modelType: 'museum-display',
     primaryTexture: '/media/6104830776571532264.jpg',
-    backTexture: '/media/6104830776571532265.jpg',
+    detailTexture: '/media/6104830776571532265.jpg',
     media: [
       { type: 'image', src: '/media/6104830776571532264.jpg', label: 'Pandangan Hadapan (Ukiran Dewi Lakshmi)' },
       { type: 'image', src: '/media/6104830776571532265.jpg', label: 'Pandangan Belakang (Ukiran Gajah & Kalasham)' }
@@ -282,8 +282,9 @@ export const ARTIFACTS = [
     subtitle: 'Sepasang renjis air mawar perak tradisional sebagai simbol penyucian dan penghormatan tetamu',
     category: 'logam',
     categoryLabel: 'Logam & Upacara',
-    modelType: 'rosewater-sprinkler',
+    modelType: 'museum-display',
     primaryTexture: '/media/6104830776571532274.jpg',
+    detailTexture: '/media/6104830776571532275.jpg',
     media: [
       { type: 'image', src: '/media/6104830776571532274.jpg', label: 'Pandangan Sisi (Sepasang Renjis Perak)' },
       { type: 'image', src: '/media/6104830776571532275.jpg', label: 'Pandangan Atas (Muncung & Bahagian Hilang)' }
@@ -315,8 +316,9 @@ export const ARTIFACTS = [
     subtitle: 'Lampu minyak berdiri lima sumbu berasaskan loyang simbol cahaya, kesucian dan keberkatan',
     category: 'logam',
     categoryLabel: 'Logam & Upacara',
-    modelType: 'kuthuvilakku',
+    modelType: 'museum-display',
     primaryTexture: '/media/6104830776571532270.jpg',
+    detailTexture: '/media/6104830776571532272.jpg',
     media: [
       { type: 'image', src: '/media/6104830776571532270.jpg', label: 'Pandangan Penuh (Terpasang Tegak)' },
       { type: 'image', src: '/media/6104830776571532268.jpg', label: 'Komponen Terpisah (Tapak, Tiang & Mangkuk)' },
@@ -347,8 +349,9 @@ export const ARTIFACTS = [
     subtitle: 'Batu giling tradisional yang digunakan dalam ritual Ammi Mithithal semasa perkahwinan Hindu',
     category: 'batu',
     categoryLabel: 'Batu & Ritual',
-    modelType: 'grinding-stone',
+    modelType: 'museum-display',
     primaryTexture: '/media/6104830776571532266.jpg',
+    detailTexture: '/media/6104830776571532267.jpg',
     media: [
       { type: 'image', src: '/media/6104830776571532266.jpg', label: 'Pandangan Sisi Serong (Tekstur Batu)' },
       { type: 'image', src: '/media/6104830776571532267.jpg', label: 'Pandangan Hadapan Mendatar' }
@@ -380,9 +383,9 @@ export const ARTIFACTS = [
     subtitle: 'Periuk ritual perkahwinan berasaskan campuran logam tembaga simbol kemakmuran dan keberkatan',
     category: 'logam',
     categoryLabel: 'Logam & Upacara',
-    modelType: 'kalasham-pot',
+    modelType: 'museum-display',
     primaryTexture: '/media/6109586477894276602.jpg',
-    topTexture: '/media/6109586477894276603.jpg',
+    detailTexture: '/media/6109586477894276603.jpg',
     media: [
       { type: 'image', src: '/media/6109586477894276602.jpg', label: 'Pandangan Sisi (Profil Periuk Loyang)' },
       { type: 'image', src: '/media/6109586477894276603.jpg', label: 'Pandangan Atas (Mulut & Bahagian Dalam)' }
@@ -404,6 +407,38 @@ export const ARTIFACTS = [
     ],
     konservasi: [
       'Membersihkan permukaan sombu/kalash menggunakan campuran limau, garam dan asam jawa untuk menghilangkan kotoran serta kesan kekusaman.'
+    ]
+  },
+  {
+    id: 'ART-13',
+    code: 'FTKW/SCY3053/2026_21',
+    name: 'Dulang Kumkum (Kumkum Tray)',
+    shortName: 'Dulang Kumkum',
+    subtitle: 'Bekas perhiasan & dulang upacara tradisional bercorak ukiran tepi untuk menyimpan serbuk kumkum',
+    category: 'logam',
+    categoryLabel: 'Logam & Upacara',
+    modelType: 'museum-display',
+    primaryTexture: '/media/kumkum-tray-1.jpg',
+    detailTexture: '/media/kumkum-tray-2.jpg',
+    media: [
+      { type: 'image', src: '/media/kumkum-tray-1.jpg', label: 'Pandangan Sisi (Tutup Terbuka)' },
+      { type: 'image', src: '/media/kumkum-tray-2.jpg', label: 'Pandangan Hadapan (Corak Ukiran Tepi)' }
+    ],
+    latarBelakang: [
+      'Bekas perhiasan tradisional yang mempunyai reka bentuk yang bercorak ukiran pada bahagian tepinya.',
+      'Dulang upacara tradisional dalam budaya dan agama Hindu yang digunakan untuk menyimpan serbuk kumkum.'
+    ],
+    kegunaan: [
+      'Kumkum tray digunakan untuk meletakkan dan menyimpan serbuk kumkum.',
+      'Digunakan dalam upacara keagamaan masyarakat India.'
+    ],
+    kerosakan: [
+      'Calar pada permukaan dulang.',
+      'Cat terhakis pada beberapa bahagian objek.'
+    ],
+    konservasi: [
+      'Simpan produk di tempat yang kering dan selamat.',
+      'Bersihkan produk menggunakan kain lembut dan kering.'
     ]
   }
 ];
