@@ -14,7 +14,7 @@ export const ARTIFACTS = [
     ],
     latarBelakang: [
       'Pengantin perempuan memakai sari berwarna biru, manakala pengantin lelaki memakai pakaian tradisional berwarna putih.',
-      'Gambar ini menggambarkan adat dan budaya masyarakat India dalam meraikan perkahwinan.'
+      'Gambar ini berusia 34 tahun dan menggambarkan adat serta budaya masyarakat India dalam meraikan perkahwinan.'
     ],
     kegunaan: [
       'Menjadi bukti visual adat dan pakaian tradisional masyarakat India.',
@@ -187,8 +187,8 @@ export const ARTIFACTS = [
     ],
     latarBelakang: [
       'Dicetak oleh Dinesh Printing Press, Bedong.',
-      'Warna merah, hijau, coklat/keemasan, dan putih dengan motif tradisional serta ilustrasi dewa.',
-      'Kad perkahwinan diperbuat daripada kertas tebal atau cardboard.'
+      'Menggunakan warna merah, hijau, coklat keemasan dan putih dengan motif tradisional serta ilustrasi dewa.',
+      'Diperbuat daripada kertas tebal atau kadbod sebagai kad jemputan kepada tetamu untuk menghadiri majlis perkahwinan.'
     ],
     kegunaan: [
       'Digunakan sebagai kad jemputan untuk menjemput tetamu ke majlis perkahwinan (S. Muniandy & T. Vasantha Devi).',
